@@ -46,6 +46,6 @@ jobs:
             npm ci --omit=dev
             sudo -n systemctl restart nodeapp
             sleep 2
-            curl -sf http://127.0.0.1:3000/users > /dev/null
+            curl -sf http://bibuldhiman.indiasouthcentral.cloudapp.azure.com/users > /dev/null
             echo "Deployment succeeded and /users responded 200 OK"
           '
