@@ -439,6 +439,7 @@ export function renderSakshiPage() {
           <div class="cta-wrap">
             <span class="cta-hint">👇 Tap here for your surprise ✨</span>
             <a class="btn btn-cta" href="/api/sakshi/surprise">Open Your Morning Surprise 💌 <span class="btn-arrow">&rarr;</span></a>
+            <a class="back-link" href="/api/sakshi/evening" style="margin-top: 14px;">🌙 Back from PNB? Open Evening Unwind &rarr;</a>
           </div>
         </div>
       </section>
