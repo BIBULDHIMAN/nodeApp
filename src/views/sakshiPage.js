@@ -389,7 +389,7 @@ function wrapDocument({ title, ogTitle, ogDescription, ogImage, body }) {
 }
 
 /**
- * Page 1 (GET /): Morning welcome + side-by-side Ghibli portrait + link to Page 2.
+ * Page 1 (GET /api/sakshi): Morning welcome + side-by-side Ghibli portrait + link to Page 2.
  * @returns {string}
  */
 export function renderSakshiPage() {
@@ -438,7 +438,7 @@ export function renderSakshiPage() {
 
           <div class="cta-wrap">
             <span class="cta-hint">👇 Tap here for your surprise ✨</span>
-            <a class="btn btn-cta" href="/surprise">Open Your Morning Surprise 💌 <span class="btn-arrow">&rarr;</span></a>
+            <a class="btn btn-cta" href="/api/sakshi/surprise">Open Your Morning Surprise 💌 <span class="btn-arrow">&rarr;</span></a>
           </div>
         </div>
       </section>
@@ -447,7 +447,7 @@ export function renderSakshiPage() {
 }
 
 /**
- * Page 2 (GET /surprise): Forehead-kiss Ghibli illustration + heartfelt message + checklist.
+ * Page 2 (GET /api/sakshi/surprise): Forehead-kiss Ghibli illustration + heartfelt message + checklist.
  * @returns {string}
  */
 export function renderSurprisePage() {
@@ -498,7 +498,7 @@ export function renderSurprisePage() {
           <button class="btn" id="surpriseBtn" type="button">Tap for Today's Morning Credit ☀️</button>
           <div class="surprise-box" id="surpriseBox" aria-live="polite"></div>
 
-          <a class="back-link" href="/">&larr; Back to First Page</a>
+          <a class="back-link" href="/api/sakshi">&larr; Back to First Page</a>
         </div>
       </section>
 
