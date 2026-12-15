@@ -1,3 +1,5 @@
+import { renderMusicWidget } from './musicWidget.js';
+
 const SHARED_STYLES = `
   :root {
     --pnb-maroon: #7a1c33;
@@ -24,7 +26,7 @@ const SHARED_STYLES = `
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 18px 14px 36px;
+    padding: 18px 14px 76px;
     overflow-x: hidden;
   }
 
@@ -368,6 +370,7 @@ const SHARED_STYLES = `
 `;
 
 function wrapDocument({ title, ogTitle, ogDescription, ogImage, body }) {
+  const music = renderMusicWidget({ theme: 'morning' });
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -377,13 +380,15 @@ function wrapDocument({ title, ogTitle, ogDescription, ogImage, body }) {
   <meta property="og:description" content="${ogDescription}" />
   <meta property="og:image" content="${ogImage}" />
   <title>${title}</title>
-  <style>${SHARED_STYLES}</style>
+  ${music.head}
+  <style>${SHARED_STYLES}${music.styles}</style>
 </head>
 <body>
   <main class="container">
     ${body}
     <p class="footer">Built with love by Bibul &bull; Just for Sakshi</p>
   </main>
+  ${music.markup}
 </body>
 </html>`;
 }

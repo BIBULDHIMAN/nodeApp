@@ -1,3 +1,5 @@
+import { renderMusicWidget } from './musicWidget.js';
+
 const EVENING_STYLES = `
   :root {
     --bg-deep: #0b091a;
@@ -33,7 +35,7 @@ const EVENING_STYLES = `
       radial-gradient(circle at 12% 28%, rgba(246, 166, 184, 0.14), transparent 40%),
       radial-gradient(circle at 75% 78%, rgba(154, 124, 245, 0.14), transparent 44%),
       linear-gradient(170deg, var(--bg-deep) 0%, var(--bg-mid) 52%, var(--bg-plum) 100%);
-    padding: max(18px, env(safe-area-inset-top)) 16px max(40px, env(safe-area-inset-bottom));
+    padding: max(18px, env(safe-area-inset-top)) 16px max(76px, calc(env(safe-area-inset-bottom) + 58px));
     overflow-x: hidden;
     position: relative;
   }
@@ -749,6 +751,7 @@ const GHIBLI_REEL = [
  * @returns {string}
  */
 export function renderEveningPage() {
+  const music = renderMusicWidget({ theme: 'evening' });
   const slidesMarkup = GHIBLI_REEL.map(
     (slide, idx) => `
       <div class="slide${idx === 0 ? ' active' : ''}" data-motion="${slide.motion}">
@@ -780,7 +783,8 @@ export function renderEveningPage() {
   <meta property="og:description" content="A cozy moonlit Ghibli story reel & evening unwind space from Bibul after PNB." />
   <meta property="og:image" content="https://sakshidhiman.indiasouthcentral.cloudapp.azure.com/sakshi-evening-walk-ghibli.jpg" />
   <title>Good Evening, Sakshi 🌙❤️ | Unwind Space</title>
-  <style>${EVENING_STYLES}</style>
+  ${music.head}
+  <style>${EVENING_STYLES}${music.styles}</style>
 </head>
 <body>
   <div class="sky" aria-hidden="true">
@@ -1025,6 +1029,7 @@ export function renderEveningPage() {
       burst(e.clientX || r.left + r.width / 2, e.clientY || r.top);
     });
   </script>
+  ${music.markup}
 </body>
 </html>`;
 }
