@@ -1,119 +1,96 @@
-import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
-import { basename, extname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import http from 'node:http';
 import { app } from '@azure/functions';
-import * as userService from '../services/user.service.js';
-import { renderSakshiPage, renderSurprisePage } from '../views/sakshiPage.js';
-import { renderEveningPage } from '../views/sakshiEveningPage.js';
+import expressApp from '../app.js';
 
-const publicDir = fileURLToPath(new URL('../../public', import.meta.url));
+const ALL_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'];
 
-const MIME_TYPES = {
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.png': 'image/png',
-  '.mp3': 'audio/mpeg',
-  '.svg': 'image/svg+xml',
-  '.css': 'text/css; charset=utf-8',
-  '.js': 'application/javascript; charset=utf-8',
-};
+/**
+ * Converts an Azure Functions v4 HttpRequest into a Node IncomingMessage,
+ * runs it through the Express app, and returns an Azure Functions response.
+ * Any route or static asset added to Express works automatically without editing this file.
+ */
+async function handleWithExpress(request) {
+  const url = new URL(request.url);
+  const req = new http.IncomingMessage(null);
+  req.method = request.method;
+  req.url = url.pathname + url.search;
+  req.headers = {};
 
-function htmlResponse(html) {
-  return {
-    status: 200,
-    headers: { 'Content-Type': 'text/html; charset=utf-8' },
-    body: html,
-  };
-}
+  for (const [key, value] of request.headers.entries()) {
+    req.headers[key.toLowerCase()] = value;
+  }
+  if (!req.headers.host) {
+    req.headers.host = url.host;
+  }
 
-function jsonResponse(status, data) {
-  return {
-    status,
-    jsonBody: data,
-  };
-}
-
-app.http('health', {
-  methods: ['GET'],
-  authLevel: 'anonymous',
-  route: '',
-  handler: async () => jsonResponse(200, { success: true, message: 'API is running' }),
-});
-
-app.http('getUsers', {
-  methods: ['GET'],
-  authLevel: 'anonymous',
-  route: 'api/users',
-  handler: async () => jsonResponse(200, userService.getAllUsers()),
-});
-
-app.http('getUserById', {
-  methods: ['GET'],
-  authLevel: 'anonymous',
-  route: 'api/users/{id}',
-  handler: async (request) => {
-    const id = Number(request.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
-      return jsonResponse(400, { error: 'Invalid user ID' });
+  if (request.method !== 'GET' && request.method !== 'HEAD' && request.body) {
+    const bodyBuffer = Buffer.from(await request.arrayBuffer());
+    if (bodyBuffer.length > 0) {
+      req.push(bodyBuffer);
     }
+  }
+  req.push(null);
 
-    const user = userService.getUserById(id);
-    if (!user) {
-      return jsonResponse(404, { error: 'User not found' });
-    }
+  return new Promise((resolve, reject) => {
+    const res = new http.ServerResponse(req);
+    const chunks = [];
+    let settled = false;
 
-    return jsonResponse(200, user);
-  },
-});
+    const finalize = () => {
+      if (settled) return;
+      settled = true;
 
-app.http('sakshiPage', {
-  methods: ['GET'],
-  authLevel: 'anonymous',
-  route: 'api/sakshi',
-  handler: async () => htmlResponse(renderSakshiPage()),
-});
+      const headers = {};
+      for (const [key, value] of Object.entries(res.getHeaders())) {
+        if (value !== undefined) {
+          headers[key] = Array.isArray(value) ? value.join(', ') : String(value);
+        }
+      }
 
-app.http('sakshiSurprisePage', {
-  methods: ['GET'],
-  authLevel: 'anonymous',
-  route: 'api/sakshi/surprise',
-  handler: async () => htmlResponse(renderSurprisePage()),
-});
-
-app.http('sakshiEveningPage', {
-  methods: ['GET'],
-  authLevel: 'anonymous',
-  route: 'api/sakshi/evening',
-  handler: async () => htmlResponse(renderEveningPage()),
-});
-
-app.http('publicAsset', {
-  methods: ['GET'],
-  authLevel: 'anonymous',
-  route: '{file}',
-  handler: async (request) => {
-    const file = request.params.file || '';
-    const safeName = basename(file);
-    const contentType = MIME_TYPES[extname(safeName).toLowerCase()];
-
-    if (!safeName || safeName !== file || safeName.startsWith('.') || !contentType) {
-      return jsonResponse(404, { error: 'Route not found' });
-    }
-
-    const filePath = join(publicDir, safeName);
-    if (!existsSync(filePath)) {
-      return jsonResponse(404, { error: 'Route not found' });
-    }
-
-    const body = await readFile(filePath);
-    return {
-      status: 200,
-      headers: {
-        'Content-Type': contentType,
-        'Cache-Control': 'public, max-age=3600',
-      },
-      body,
+      resolve({
+        status: res.statusCode,
+        headers,
+        body: Buffer.concat(chunks),
+      });
     };
-  },
+
+    res.write = (chunk, encoding, cb) => {
+      if (typeof encoding === 'function') {
+        cb = encoding;
+        encoding = undefined;
+      }
+      if (chunk) {
+        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, encoding || 'utf8'));
+      }
+      if (typeof cb === 'function') cb();
+      return true;
+    };
+
+    res.end = (chunk, encoding, cb) => {
+      if (typeof chunk === 'function') {
+        cb = chunk;
+        chunk = undefined;
+      }
+      if (typeof encoding === 'function') {
+        cb = encoding;
+        encoding = undefined;
+      }
+      if (chunk) {
+        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, encoding || 'utf8'));
+      }
+      if (typeof cb === 'function') cb();
+      finalize();
+      return res;
+    };
+
+    res.on('error', reject);
+    expressApp(req, res, reject);
+  });
+}
+
+app.http('expressProxy', {
+  methods: ALL_METHODS,
+  authLevel: 'anonymous',
+  route: '{*segments}',
+  handler: handleWithExpress,
 });
